@@ -1,4 +1,5 @@
 import math
+from threading import Lock
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
@@ -6,6 +7,7 @@ from varasto import Varasto
 
 app = Flask(__name__)
 warehouses = {}
+warehouse_creation_lock = Lock()
 
 
 def _number(value):
@@ -28,8 +30,9 @@ def index():
                 error="Enter a name and a positive, valid volume.",
             ), 400
 
-        warehouse_id = max(warehouses, default=0) + 1
-        warehouses[warehouse_id] = {"name": name, "stock": Varasto(volume)}
+        with warehouse_creation_lock:
+            warehouse_id = max(warehouses, default=0) + 1
+            warehouses[warehouse_id] = {"name": name, "stock": Varasto(volume)}
         return redirect(url_for("index"))
 
     return render_template("index.html", warehouses=warehouses)

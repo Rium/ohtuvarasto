@@ -1,6 +1,10 @@
+from concurrent.futures import ThreadPoolExecutor
+from time import sleep
 import unittest
+from unittest.mock import patch
 
 from index import app, warehouses
+from varasto import Varasto
 
 
 class TestWarehouseInterface(unittest.TestCase):
@@ -47,6 +51,29 @@ class TestWarehouseInterface(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(warehouses[2]["stock"].saldo, 7)
         self.assertIn(b"Current balance: 7.0", response.data)
+
+    def test_serializes_concurrent_stock_updates(self):
+        self.create_warehouse("Shared", "10")
+        stock = warehouses[1]["stock"]
+
+        def slow_add(stock, amount):
+            balance = stock.saldo
+            sleep(0.05)
+            stock.saldo = balance + amount
+
+        def add_one():
+            with app.test_client() as client:
+                return client.post(
+                    "/warehouses/1/add",
+                    data={"amount": "1"},
+                ).status_code
+
+        with patch.object(Varasto, "lisaa_varastoon", slow_add):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                statuses = list(executor.map(lambda _: add_one(), range(2)))
+
+        self.assertEqual(statuses, [302, 302])
+        self.assertEqual(stock.saldo, 2)
 
     def test_rejects_invalid_warehouse_details_and_amounts(self):
         response = self.create_warehouse(" ", "10")

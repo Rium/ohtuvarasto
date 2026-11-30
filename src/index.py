@@ -8,6 +8,7 @@ from varasto import Varasto
 app = Flask(__name__)
 warehouses = {}
 warehouse_creation_lock = Lock()
+stock_update_lock = Lock()
 
 
 def _number(value):
@@ -51,10 +52,11 @@ def _update_stock(warehouse_id, adding):
             error="Enter a valid non-negative amount.",
         ), 400
 
-    if adding:
-        warehouse["stock"].lisaa_varastoon(amount)
-    else:
-        warehouse["stock"].ota_varastosta(amount)
+    with stock_update_lock:
+        if adding:
+            warehouse["stock"].lisaa_varastoon(amount)
+        else:
+            warehouse["stock"].ota_varastosta(amount)
     return redirect(url_for("index"))
 
 

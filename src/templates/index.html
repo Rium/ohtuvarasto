@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warehouse inventory</title>
+  </head>
+  <body>
+    <h1>Warehouse inventory</h1>
+
+    {% if error %}
+      <p role="alert">{{ error }}</p>
+    {% endif %}
+
+    <h2>Create a warehouse</h2>
+    <form method="post">
+      <label for="name">Name</label>
+      <input id="name" name="name" required>
+      <label for="volume">Volume</label>
+      <input id="volume" name="volume" type="number" min="0" step="any" required>
+      <button type="submit">Create warehouse</button>
+    </form>
+
+    <h2>Warehouses</h2>
+    {% if warehouses %}
+      {% for warehouse_id, warehouse in warehouses.items() %}
+        <section>
+          <h3>{{ warehouse.name }}</h3>
+          <p>Volume: {{ warehouse.stock.tilavuus }}</p>
+          <p>Current balance: {{ warehouse.stock.saldo }}</p>
+          <form method="post" action="{{ url_for('add_stock', warehouse_id=warehouse_id) }}">
+            <label for="add-{{ warehouse_id }}">Amount to add</label>
+            <input id="add-{{ warehouse_id }}" name="amount" type="number" min="0" step="any" required>
+            <button type="submit">Add items</button>
+          </form>
+          <form method="post" action="{{ url_for('remove_stock', warehouse_id=warehouse_id) }}">
+            <label for="remove-{{ warehouse_id }}">Amount to remove</label>
+            <input id="remove-{{ warehouse_id }}" name="amount" type="number" min="0" step="any" required>
+            <button type="submit">Remove items</button>
+          </form>
+        </section>
+      {% endfor %}
+    {% else %}
+      <p>No warehouses yet.</p>
+    {% endif %}
+  </body>
+</html>
